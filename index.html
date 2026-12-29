@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>픽셀 브러쉬</title>
-<meta name="claude:search" content="학생용 픽셀 아트 그림판. 네모, 스프레이, 체크, 무지개, 하트 도장 등 12가지 브러쉬로 칸을 칠하고 도화지는 가로·세로 4~128칸으로 정하고 대칭, 채우기, 도형, 밑그림 따라 그리기, 사진 픽셀 변환, 마우스 휠 확대, 직접 만든 색 저장을 쓴 뒤 PNG로 저장한다. 수업 코드로 연결하면 보관한 그림이 선생님 화면에도 모인다. 노란 바탕에 도트 글꼴과 도트 아이콘을 쓴 화면. 도트 그림판, 픽셀 아트 에디터, pixel art editor.">
+<meta name="claude:search" content="학생용 픽셀 아트 그림판. 네모, 스프레이, 체크, 무지개, 하트 도장 등 12가지 브러쉬로 칸을 칠하고 도화지는 가로·세로 4~128칸으로 정하고 대칭, 채우기, 도형, 밑그림 따라 그리기, 사진 픽셀 변환, 마우스 휠 확대, 직접 만든 색 저장을 쓴 뒤 PNG로 저장한다. 들어오면 귀여운 닉네임이 자동으로 정해지고, 보관한 그림은 선생님 화면에도 모인다. 노란 바탕에 도트 글꼴과 도트 아이콘을 쓴 화면. 도트 그림판, 픽셀 아트 에디터, pixel art editor.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
@@ -32,7 +32,9 @@ svg.i{width:22px;height:22px;flex:none;fill:currentColor;shape-rendering:crispEd
 <body>
 <style>
 header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding-block:20px 18px!important}
-header h1{margin-right:auto}
+#me{margin-right:auto;font-size:16px;padding:4px 12px 4px 6px}#me canvas,#ja canvas{image-rendering:pixelated;display:block}#me canvas{width:32px;height:32px}
+#ja{width:128px;height:128px;margin:4px auto 0}#ja canvas{width:100%;height:100%}#jn{text-align:center;font:20px Galmuri11,"IBM Plex Sans KR",sans-serif;height:52px}
+#jr{width:100%}#join summary{cursor:pointer;font-size:15px;min-height:32px}@keyframes hop{40%{transform:translateY(-12px)}70%{transform:translateY(2px)}}#ja.hop{animation:hop .35s}
 .acts{display:flex;flex-wrap:wrap;gap:12px}
 #redo svg{transform:scaleX(-1)}
 main{display:grid;gap:22px;grid-template-columns:132px minmax(0,1fr) 288px;align-items:start}
@@ -78,6 +80,7 @@ main{display:grid;gap:22px;grid-template-columns:132px minmax(0,1fr) 288px;align
 <div id="student">
 <header class="wrap">
   <h1>픽셀 브러쉬</h1>
+  <button id="me" title="닉네임 바꾸기"></button>
   <div class="acts">
     <button id="undo" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)"></button>
     <button id="redo" aria-label="다시 하기" title="다시 하기 (Ctrl+Y)"></button>
@@ -149,7 +152,7 @@ main{display:grid;gap:22px;grid-template-columns:132px minmax(0,1fr) 288px;align
   <section><h2>밑그림 따라 그리기</h2><p>흐린 밑그림 위에 색을 칠해요.</p><div class="row" id="gd"></div></section>
   <section><h2>사진을 픽셀로</h2><p>사진을 고르면 지금 도화지 크기에 맞춰 바꿔요. 사진은 어디에도 올라가지 않아요.</p>
     <button id="phb">사진 고르기</button><input type="file" id="ph" accept="image/*" hidden></section>
-  <section class="keepbox"><h2>내 보관함</h2><p id="gm">‘보관하기’를 누르면 그림이 이 컴퓨터의 브라우저에 모여요. 수업에 연결하면 선생님께도 가요.</p><div class="cls" id="cls"></div><div class="gal" id="gal"></div></section>
+  <section class="keepbox"><h2>내 보관함</h2><p id="gm">‘보관하기’를 누르면 그림이 이 컴퓨터의 브라우저에 모여요. 선생님께도 함께 보내요.</p><div class="cls" id="cls"></div><div class="gal" id="gal"></div></section>
 </div></div>
 <footer class="wrap"><a class="btn" href="#teacher">선생님 화면</a></footer>
 </div>
@@ -181,13 +184,15 @@ footer{padding-block:22px 30px!important}.btn{text-decoration:none;font-family:G
 <div id="teach" class="wrap"></div>
 <dialog id="one" aria-label="작품 크게 보기"></dialog>
 <dialog id="join" aria-labelledby="jt"><form id="jf" novalidate>
-  <h2 id="jt" style="margin:0">선생님께도 보내기</h2>
-  <p>보관할 때마다 선생님께도 보내요. 이름과 그림은 선생님만 볼 수 있어요.</p>
+  <h2 id="jt" style="margin:0;text-align:center">오늘의 내 닉네임</h2>
+  <div id="ja" aria-hidden="true"></div>
+  <div><label class="vh" for="jn">닉네임</label><input type="text" id="jn" maxlength="20" autocomplete="off" spellcheck="false"></div>
+  <button type="button" id="jr">다시 뽑기</button>
+  <p style="font-size:15px">직접 고쳐 써도 돼요. ‘보관하기’를 누르면 그림이 선생님께도 가고, 닉네임과 그림은 선생님만 볼 수 있어요.</p>
   <p class="demo" id="jd" style="margin:0" hidden>연습 화면이에요. 실제 서버에는 저장되지 않아요.</p>
-  <div><label class="lab" for="jc">수업 코드</label><input type="text" id="jc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="선생님이 알려 준 6글자" style="margin-top:8px"></div>
-  <div><label class="lab" for="jn">이름</label><input type="text" id="jn" maxlength="20" autocomplete="off" placeholder="예: 5번 김하늘" style="margin-top:8px"></div>
+  <details id="jx"><summary>수업 코드가 있어요</summary><label class="vh" for="jc">수업 코드</label><input type="text" id="jc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="선생님이 알려 준 6글자" style="margin-top:8px"></details>
   <p id="je" class="err" role="alert" hidden></p>
-  <div class="acts"><button class="hot" id="jo">연결하기</button><button type="button" id="js">이 컴퓨터에만 보관</button></div>
+  <button class="hot" id="jo">시작하기</button>
 </form></dialog>
 
 <style>
@@ -259,9 +264,9 @@ const PAL=['#1f1a33','#6b6880','#b9b8c6','#ffffff','#7a4a2b','#c98a55','#c92a2a'
 const PN=['검정','진회색','회색','하양','갈색','연갈색','진빨강','빨강','연분홍','분홍','보라','연보라','주황','연주황','노랑','연노랑','초록','연두','청록','하늘청록','파랑','하늘','연하늘','살구'];
 
 /* 밑그림: 왼쪽 절반만 적고 좌우로 뒤집어 붙임 */
-const K={k:'#1f1a33',o:'#ffa94d',d:'#e8590c',w:'#ffffff',p:'#ffb3ba',r:'#ff6b6b',b:'#1c4fd8',g:'#2b8a3e',y:'#ffd43b',c:'#4dabf7'};
+const K={n:'#c98a55',m:'#7a4a2b',e:'#b9b8c6',l:'#69db7c',s:'#ffd8b5',k:'#1f1a33',o:'#ffa94d',d:'#e8590c',w:'#ffffff',p:'#ffb3ba',r:'#ff6b6b',b:'#1c4fd8',g:'#2b8a3e',y:'#ffd43b',c:'#4dabf7'};
 const SP={
-고양이:'......../..k...../.kok..../.kpokkkk/.koooooo/kooooood/kooooooo/kookwooo/kookkooo/koooooow/kpooowwp/koooowkw/.kooowwk/..koooww/...kkkkk/........',
+고양이:'......../..k...../.kok..../.kpokkkk/.koooooo/kooooood/kooooooo/kookkooo/kookkooo/koooooow/kpooowwp/koooowkw/.kooowwk/..koooww/...kkkkk/........',
 하트:'......../......../..kkk.../.krrrk../krwwrrk./krwrrrrk/krrrrrrr/krrrrrrr/.krrrrrr/..krrrrr/...krrrr/....krrr/.....krr/......kr/.......k/........',
 눈사람:'....kkkk/....kbbb/....krrr/..kkkkkk/....kwww/...kwwkw/...kwwwo/...kpwww/....krrr/...krrrr/..kwwwww/.kwwwwwk/.kwwwwww/.kwwwwwk/..kwwwww/...kkkkk',
 튤립:'......../....k..k/...kpkkp/...kpppp/...kpppp/...kpprp/...kpppp/....kppp/.....kkk/.......g/.g.....g/.gg....g/..ggg..g/...ggg.g/....gggg/.......g',
@@ -466,9 +471,8 @@ const drawGal=()=>{$('gal').replaceChildren(...gal.map(g=>{const f=document.crea
 $('keep').onclick=()=>{if(!px.some(c=>c))return toast('아직 빈 도화지예요. 먼저 그려 주세요.');
   if(gal.length>=30)return toast('보관함이 가득 찼어요(30장). 하나를 삭제해 주세요.');
   const g={id:rid(16),name:name||`그림 ${gal.length+1}`,w:W,h:H,d:px.slice()},ok=store.set('pixel-brush-gallery',[g,...gal]);
-  if(!ok&&!cls)return toast('이 브라우저에는 보관할 수 없어요. ‘그림 저장’을 써 주세요.');
   gal=[g,...gal];drawGal();
-  if(cls)send(g);else if(ss.get('solo'))toast('아래 보관함에 넣었어요.');else{wait=g;openJoin()}};
+  send(g,ok)};
 
 /* ---------- 서버: Firebase Realtime Database (수업 퀴즈·작품 게시판과 같은 프로젝트) ----------
    아래 값은 비밀번호가 아니며, 데이터는 database.rules.json 규칙으로 보호됩니다. */
@@ -490,7 +494,7 @@ const fireB=async()=>{
     get:async p=>(await d.ref(p).get()).val(),up:m=>d.ref().update(m)}};
 const demoB=async()=>{
   const now=Date.now(),mk=(i,name,title,k)=>['demo'+i,{uid:'x',name,title,w:16,h:16,png:thumb(sprite(k,16),16).toDataURL(),at:now-i*7e5}];
-  const D={pixel:{SAMPLE:{info:{title:'예시 수업',host:'t',open:true},art:Object.fromEntries([mk(1,'3번 김하늘','웃는 고양이','고양이'),mk(2,'7번 이바다','청소 로봇','로봇'),mk(3,'12번 박가람','눈 오는 날','눈사람'),mk(4,'3번 김하늘','봄 튤립','튤립')])}},pixelTeachers:{t:{SAMPLE:'예시 수업'}}};
+  const D={pixel:{SAMPLE:{info:{title:'예시 수업',host:'t',open:true},art:Object.fromEntries([mk(1,'폭신폭신 딸기 토끼','웃는 고양이','고양이'),mk(2,'용감한 젤리 펭귄','청소 로봇','로봇'),mk(3,'졸린 구름 판다','눈 오는 날','눈사람'),mk(4,'폭신폭신 딸기 토끼','봄 튤립','튤립')])}},pixelTeachers:{t:{SAMPLE:'예시 수업'}}};
   const L=new Set(),at=p=>p.split('/').reduce((o,k)=>o?.[k],D)??null,cp=v=>v===null?null:JSON.parse(JSON.stringify(v));let u={uid:'s',teacher:false};
   return {user:()=>u,student:async()=>u,teacher:async()=>u={uid:'t',teacher:true},out:async()=>{u={uid:'s',teacher:false}},
     on(p,f){const g=()=>f(cp(at(p)));L.add(g);setTimeout(g,0);return()=>L.delete(g)},get:async p=>cp(at(p)),
@@ -502,33 +506,52 @@ const why=e=>{const c=String(e?.code||e?.message||e);
   if(/permission/i.test(c))return '서버가 허락하지 않았어요. Firebase 규칙을 새로 붙여 넣었는지 확인해 주세요.';
   return '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.'};
 
-/* 학생: 수업 연결과 보내기 */
-let wait=null;
-const drawCls=()=>{const b=$('cls');b.replaceChildren();const p=document.createElement('p'),x=document.createElement('button');
-  p.textContent=cls?`${cls.title} · ${who} 이름으로 선생님께도 보내고 있어요.`:'수업 코드를 넣으면 선생님께도 그림이 가요.';
-  x.textContent=cls?'수업·이름 바꾸기':'수업 코드 넣기';x.onclick=()=>{wait=null;openJoin()};b.append(p,x);
-  if(cls){const o=document.createElement('button');o.textContent='연결 끊기';o.onclick=()=>{cls=null;who='';ss.set('code','');ss.set('who','');drawCls();drawGal()};b.append(o)}};
+/* 닉네임: 들어올 때 자동으로 뽑고, 창을 닫을 때까지 유지 */
+const N1='반짝이는 폭신폭신 몽글몽글 말랑말랑 보송보송 알록달록 동글동글 새콤달콤 두근두근 깡충깡충 방긋방긋 초롱초롱 소곤소곤 살랑살랑 오동통한 포근한 달콤한 상큼한 씩씩한 용감한 다정한 상냥한 명랑한 엉뚱한 똑똑한 신나는 춤추는 노래하는 꿈꾸는 졸린 배고픈 웃음많은 하품하는 윙크하는 뒹구는 재빠른 느긋한 수줍은 행복한 기특한'.split(' ');
+const N2='딸기 솜사탕 구름 별빛 무지개 초코 젤리 푸딩 마카롱 우유 복숭아 레몬 사탕 쿠키 달빛 꽃잎 도넛 체리 망고 포도'.split(' ');
+const EAR={cat:['........','.kk.....','.kXk....','.kXpk...','.kXXkkkk','.kXXXXXX'],bun:['..kkk...','..kXXk..','..kXpk..','..kXpk..','..kXXkkk','..kXXXXX'],bear:['........','........','.kkk....','kXXXk...','kXpXkkkk','.kXXXXXX'],tuft:['........','......k.','.....kXk','......kX','...kkkkX','..kXXXXX'],none:['........','........','........','........','...kkkkk','..kXXXXX']};
+const FACE=(eye,a,b,c,d)=>['.kXXXXXX','kXXXXXXX',...eye,'kXpp'+a,'kXXX'+b,'.kXX'+c,'..kX'+d,'...kkkkk','........'];
+const EY=['kXXkkXXX','kXXkkXXX'],MZ=['XXMk','XkMM','XMkk','XXMM'];
+const ani=(ear,fill,mz,eye=EY,m=MZ,fix=x=>x)=>fix([...EAR[ear],...FACE(eye,...m)]).join('/').replace(/X/g,fill).replace(/M/g,mz);
+const AN={'고양이':SP['고양이'],'토끼':ani('bun','w','w'),'아기곰':ani('bear','n','s'),'병아리':ani('tuft','y','d',EY,['XXXM','XXMM','XXXM','XXXX']),
+  '개구리':ani('none','l','l',['kXXXXXXX','kXXXXXXX'],['XXXX','kXXX','Xkkk','XXXX'],r=>[r[0],'..kkk...','.kwwwk..','.kwkwk..','.kwwwkkk','..kXXXXX',...r.slice(6)]),
+  '펭귄':ani('none','b','d',EY,['wwwM','wwMM','wwwM','wwww'],r=>r.map((x,i)=>i===7?'kXXwwwXX':i===8?'kXwkkwwX':i===9?'kXwkkwww':i===10?'kXpp'+x.slice(4):i===11?'kXwwwwMM':x)),
+  '판다':ani('bear','w','w',['kXkkkXXX','kXkwkXXX'],MZ,r=>r.map((x,i)=>i===3?'kkkkk...':i===4?'kkkkkkkk':x)),'햄스터':ani('bear','o','w',EY,['XMMk','MkMM','MMkk','MMMM']),'여우':ani('cat','d','w',EY,['XMMM','MMMk','MMMk','MMMM']),
+  '코알라':ani('bear','e','k',EY,['XXXM','XXXM','XXXM','XXXX'],r=>r.map((x,i)=>i===2?'kkkk....':i===3?'kpppk...':i===4?'kpppkkkk':i===5?'kkpXXXXX':x)),'아기돼지':ani('cat','p','r',EY,['XMMM','XMkM','XMMM','XXXX']),
+  '강아지':ani('none','s','w',EY,MZ,r=>r.map((x,i)=>i>4&&i<11?['.mmXXXXX','mmmXXXXX','mmmXXXXX','mmmkkXXX','mmmkkXXX','.kXpXXMk'][i-5]:x))};
+const face=nm=>{const k=Object.keys(AN).find(a=>nm.includes(a))||Object.keys(AN)[[...nm].reduce((a,c)=>a+c.charCodeAt(0),0)%12];SP._=AN[k];const c=thumb(sprite('_',16),16);delete SP._;return c};
+const any=a=>a[Math.random()*a.length|0],roll=old=>{let v;do v=`${any(N1)} ${any(N2)} ${any(Object.keys(AN))}`;while(v===old);return v};
+
+/* 학생: 보내기. 수업 코드가 없으면 공용 보관함(DEF)으로 간다 */
+const DEF=DEMO?'SAMPLE':'5JR9CM',HOME={code:DEF,title:''};
+cls=HOME;who=ss.get('who');
+const setWho=v=>{who=v;ss.set('who',v);$('me').replaceChildren(face(v),v)};
+const drawCls=()=>{const b=$('cls'),def=cls.code===DEF;b.replaceChildren();const p=document.createElement('p'),x=document.createElement('button');
+  p.textContent=(def?'':cls.title+' · ')+who+' 이름으로 선생님께도 보내고 있어요.';
+  x.textContent=def?'수업 코드 넣기':'수업에서 나가기';x.onclick=def?()=>openJoin(true):()=>{cls=HOME;ss.set('code','');drawCls();drawGal();toast('수업에서 나왔어요.')};b.append(p,x)};
 const jerr=t=>{$('je').hidden=!t;$('je').textContent=t||''};
-const openJoin=()=>{$('jc').value=cls?.code||ss.get('code')||(par.get('c')||(DEMO?'SAMPLE':'')).toUpperCase().slice(0,6);$('jn').value=who;$('jd').hidden=!DEMO;jerr('');if(!$('join').open)$('join').showModal();$($('jc').value?'jn':'jc').focus()};
-const link=async(code,nm)=>{const b=await srv();await limit(b.student());const i=await limit(b.get(`pixel/${code}/info`));if(!i)return false;
-  cls={code,title:i.title};who=nm;ss.set('code',code);ss.set('who',nm);ss.set('solo','');drawCls();drawGal();return true};
-$('jf').addEventListener('submit',async e=>{e.preventDefault();const c=$('jc').value.trim().toUpperCase(),nm=$('jn').value.trim();
-  if(!/^[A-Z0-9]{6}$/.test(c)){jerr('수업 코드 6글자를 써 주세요.');return $('jc').focus()}
-  if(!nm){jerr('이름을 써 주세요.');return $('jn').focus()}
+const showFace=()=>{const a=$('ja');a.replaceChildren(face($('jn').value||who));a.classList.remove('hop');void a.offsetWidth;a.classList.add('hop')};
+const openJoin=code=>{const c=cls.code===DEF?(par.get('c')||'').toUpperCase().slice(0,6):cls.code;$('jc').value=c;$('jx').open=!!(c||code);$('jn').value=who;$('jd').hidden=!DEMO;jerr('');showFace();if(!$('join').open)$('join').showModal();$(code?'jc':'jo').focus()};
+const link=async code=>{const b=await srv();await limit(b.student());const i=await limit(b.get(`pixel/${code}/info`));if(!i)return false;
+  cls={code,title:i.title};ss.set('code',code);drawCls();drawGal();return true};
+$('jr').onclick=()=>{$('jn').value=roll($('jn').value);showFace()};
+$('jn').addEventListener('input',()=>$('ja').replaceChildren(face($('jn').value||who)));
+$('me').onclick=()=>openJoin();
+$('jf').addEventListener('submit',async e=>{e.preventDefault();const c=$('jx').open?$('jc').value.trim().toUpperCase():'',nm=$('jn').value.trim();
+  if(!nm){jerr('닉네임을 쓰거나 ‘다시 뽑기’를 눌러 주세요.');return $('jn').focus()}
+  if(c&&!/^[A-Z0-9]{6}$/.test(c)){jerr('수업 코드는 6글자예요. 코드가 없으면 비워 두세요.');return $('jc').focus()}
+  setWho(nm);drawCls();if(!c||c===cls.code)return $('join').close();
   $('jo').disabled=true;jerr('');
-  try{if(!await link(c,nm))jerr('그런 수업 코드가 없어요. 글자를 다시 확인해 주세요.');
-    else{const g=wait;wait=null;$('join').close();if(g)send(g);else toast('수업에 연결했어요.')}}
-  catch(x){jerr(why(x))}$('jo').disabled=false});
-$('js').onclick=()=>{ss.set('solo','1');$('join').close()};
-$('join').addEventListener('close',()=>{if(wait){wait=null;toast('이 컴퓨터의 보관함에만 넣었어요.')}});
-async function send(g){
-  if(!cls)return;const c=cls,nm=who;toast('선생님께 보내는 중이에요.');g.id||=rid(16);
+  try{if(await link(c)){$('join').close();toast('수업에 연결했어요.')}else jerr('그런 수업 코드가 없어요. 글자를 확인하거나 비워 두세요.')}catch(x){jerr(why(x))}
+  $('jo').disabled=false});
+async function send(g,kept=true){
+  const c=cls,nm=who;toast('선생님께 보내는 중이에요.');g.id||=rid(16);
   try{const b=await srv(),u=await limit(b.student());
     await limit(b.up({[`pixel/${c.code}/art/${g.id}`]:{uid:u.uid,name:nm,title:g.name.slice(0,30),w:g.w,h:g.h,png:thumb(g.d,g.w,g.h).toDataURL('image/png'),at:TS}}));
-    g.sent=c.code;toast('보관하고 선생님께도 보냈어요.')}
+    g.sent=c.code;toast(kept?'보관하고 선생님께도 보냈어요.':'선생님께 보냈어요. 이 브라우저에는 보관할 수 없어요.')}
   catch(x){let m=why(x);
     if(/permission/i.test(String(x?.code||x?.message))){try{const i=await limit((await srv()).get(`pixel/${c.code}/info`));m=!i?'없어진 수업이에요. 수업 코드를 다시 넣어 주세요.':i.open?m:'선생님이 그림 받기를 닫았어요.'}catch{}}
-    toast('이 컴퓨터에는 보관했지만 보내지 못했어요. '+m)}
+    toast((kept?'이 컴퓨터에는 보관했지만 ':'')+'보내지 못했어요. '+m)}
   store.set('pixel-brush-gallery',gal);drawGal()}
 
 /* 선생님 화면 (#teacher) */
@@ -548,16 +571,16 @@ const rooms=b=>{stop();room='';const me=b.user().uid;
   $('mk').onsubmit=async e=>{e.preventDefault();const t=$('mt').value.trim();if(!t){$('te').textContent='수업 이름을 써 주세요.';return $('mt').focus()}
     const c=rid(6);$('te').textContent='';
     try{await limit(b.up({[`pixel/${c}`]:{info:{title:t,host:me,open:true}},[`pixelTeachers/${me}/${c}`]:t}));openRoom(b,c)}catch(x){$('te').textContent=why(x)}};
-  offs.push(b.on(`pixelTeachers/${me}`,v=>{const k=Object.entries(v||{}).sort((a,b)=>a[1].localeCompare(b[1],'ko'));
-    $('rs').innerHTML=k.length?k.map(([c,t])=>`<button data-r="${E(c)}"><span>${E(t)}</span><b>${E(c)}</b></button>`).join(''):'<p>아직 만든 수업이 없어요.</p>';
+  offs.push(b.on(`pixelTeachers/${me}`,v=>{const k=Object.entries(v||{}).sort((a,b)=>(b[0]===DEF)-(a[0]===DEF)||a[1].localeCompare(b[1],'ko'));
+    $('rs').innerHTML=k.length?k.map(([c,t])=>`<button data-r="${E(c)}"><span>${E(t)}</span><b>${c===DEF?'공용':E(c)}</b></button>`).join(''):'<p>아직 만든 수업이 없어요.</p>';
     $('rs').querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>openRoom(b,x.dataset.r))},x=>{$('rs').innerHTML='';$('te').textContent=why(x)}))};
 const sure=(x,f)=>{if(x.dataset.y)return f();const o=x.textContent;x.dataset.y=1;x.textContent='한 번 더 누르면 삭제';setTimeout(()=>{x.dataset.y='';x.textContent=o},4000)};
 const png=v=>/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
 const when=t=>new Date(t).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'});
 const list=()=>Object.entries(arts).filter(([,a])=>!only||a.name===only).sort((a,b)=>b[1].at-a[1].at);
 const openRoom=(b,c)=>{stop();room=c;arts={};only='';info=null;scrollTo(0,0);
-  const url=location.origin+location.pathname+'?c='+c;
-  T.innerHTML=head('','<button id="bk">수업 목록</button>')+`<section class="card code"><div><h2>수업 코드</h2><strong>${E(c)}</strong></div><p>학생이 ‘보관하기’를 누르고 이 코드를 넣으면 돼요. 링크로 들어오면 코드가 미리 채워져요.</p><div class="acts"><button id="cp">학생 링크 복사</button><button id="op"></button><button id="rm">수업 삭제</button></div></section><p id="cu" style="overflow-wrap:anywhere;margin:-10px 0 24px" hidden></p><h2 id="ct"></h2><div class="names" id="ns2"></div><p class="err" id="te" role="alert"></p><div class="works" id="wk"><p>그림을 불러오고 있어요.</p></div>`;
+  const url=location.origin+location.pathname+(c===DEF?'':'?c='+c);
+  T.innerHTML=head('','<button id="bk">수업 목록</button>')+`<section class="card code">${c===DEF?'<p>수업 코드를 넣지 않은 학생들의 그림이 모두 여기에 모여요.</p>':`<div><h2>수업 코드</h2><strong>${E(c)}</strong></div><p>학생이 이 코드를 넣거나 링크로 들어오면 그림이 이 수업에 따로 모여요.</p>`}<div class="acts"><button id="cp">학생 링크 복사</button><button id="op"></button><button id="rm"${c===DEF?' hidden style="display:none"':''}>수업 삭제</button></div></section><p id="cu" style="overflow-wrap:anywhere;margin:-10px 0 24px" hidden></p><h2 id="ct"></h2><div class="names" id="ns2"></div><p class="err" id="te" role="alert"></p><div class="works" id="wk"><p>그림을 불러오고 있어요.</p></div>`;
   const bad=x=>{$('wk').innerHTML='';$('te').textContent=why(x)},go=async m=>{try{$('te').textContent='';await limit(b.up(m));return true}catch(x){$('te').textContent=why(x)}};
   $('bk').onclick=()=>rooms(b);
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('학생 링크를 복사했어요.')}catch{$('cu').hidden=false;$('cu').textContent=url}};
@@ -602,8 +625,9 @@ const start=h=>{const s=old(h?.d?h:store.get('pixel-brush-now',null)),sz=v=>Numb
   const ok=s&&sz(s.w)&&sz(s.h)&&Array.isArray(s.d)&&s.d.length===s.w*s.h;
   if(ok){({tool,brush,size,color,mx,my,grid,guide,name}={...state(),...s});if(!SP[guide])guide='';$('info').textContent=TIP}
   load(ok?s:sample());drawGal();$('undo').disabled=!und.length;$('redo').disabled=!red.length;ro.observe(cv);vo.observe(vp);
-  drawMine();drawCls();const c=(par.get('c')||ss.get('code')).toUpperCase(),w=ss.get('who');
-  if(c&&w)link(c,w).catch(()=>{cls={code:c,title:'수업 '+c};who=w;drawCls();drawGal()});else if(par.get('c')&&location.hash!=='#teacher')openJoin();
+  drawMine();const first=!who;setWho(who||roll());drawCls();const c=(par.get('c')||ss.get('code')).toUpperCase();
+  if(location.hash!=='#teacher'&&first)openJoin();
+  else if(!first&&/^[A-Z0-9]{6}$/.test(c)&&c!==DEF)link(c).then(ok=>ok||toast('그런 수업 코드가 없어서 공용 보관함으로 보내요.')).catch(()=>{cls={code:c,title:'수업 '+c};drawCls();drawGal()});
   route()};
 W=H=32;px=[];
 window.claude?.hot?.snapshot?.(state);
