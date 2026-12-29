@@ -540,7 +540,7 @@ $('me').onclick=()=>openJoin();
 $('jf').addEventListener('submit',async e=>{e.preventDefault();const c=$('jx').open?$('jc').value.trim().toUpperCase():'',nm=$('jn').value.trim();
   if(!nm){jerr('닉네임을 쓰거나 ‘다시 뽑기’를 눌러 주세요.');return $('jn').focus()}
   if(c&&!/^[A-Z0-9]{6}$/.test(c)){jerr('수업 코드는 6글자예요. 코드가 없으면 비워 두세요.');return $('jc').focus()}
-  setWho(nm);drawCls();if(!c||c===cls.code)return $('join').close();
+  setWho(nm);if(!c||c===DEF){cls=HOME;ss.set('code','')}drawCls();drawGal();if(!c||c===cls.code)return $('join').close();
   $('jo').disabled=true;jerr('');
   try{if(await link(c)){$('join').close();toast('수업에 연결했어요.')}else jerr('그런 수업 코드가 없어요. 글자를 확인하거나 비워 두세요.')}catch(x){jerr(why(x))}
   $('jo').disabled=false});
