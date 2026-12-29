@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>픽셀 브러쉬</title>
+<meta name="claude:search" content="학생용 픽셀 아트 그림판. 네모, 스프레이, 체크, 무지개, 하트 도장 등 12가지 브러쉬로 칸을 칠하고 도화지는 가로·세로 4~128칸으로 정하고 대칭, 채우기, 도형, 밑그림 따라 그리기, 사진 픽셀 변환, 마우스 휠 확대를 쓴 뒤 PNG로 저장한다. 수업 코드로 연결하면 보관한 그림이 선생님 화면에도 모인다. 노란 바탕에 도트 글꼴과 도트 아이콘을 쓴 화면. 도트 그림판, 픽셀 아트 에디터, pixel art editor.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd43b,#2a2145);--ink:light-dark(#1f1a33,#fff6d6);--line:light-dark(#1f1a33,#0d0919);--card:light-dark(#fff,#3b3060);--soft:light-dark(#fff3bf,#4c3f78);--on:light-dark(#1f1a33,#ffd43b);--onink:light-dark(#fff,#1f1a33);--hot:#ff6b6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,button,.lab{font-family:Galmuri11,"IBM Plex Sans KR",sans-serif}
+h1{font-size:36px;line-height:1.05;margin:0}h2{font-size:18px;line-height:1.2;margin:0 0 10px}
+p{margin:0}
+button,.btn{min-height:44px;border:0;margin:0;padding:6px 12px;font-size:15px;line-height:1.2;color:var(--ink);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+button,.btn,.card{box-shadow:0 -3px var(--line),0 3px var(--line),3px 0 var(--line),-3px 0 var(--line)}
+button:hover,.btn:hover{background:var(--soft)}
+button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+button:disabled{opacity:.45;cursor:default}
+button.hot{background:var(--hot);color:#1f1a33}
+:focus-visible{outline:3px solid #2f6bff;outline-offset:4px}
+input[type=text]{font:16px "IBM Plex Sans KR",sans-serif;height:44px;border:0;padding:0 12px;color:var(--ink);background:var(--card);box-shadow:0 -3px var(--line),0 3px var(--line),3px 0 var(--line),-3px 0 var(--line);width:100%}
+svg.i{width:22px;height:22px;flex:none;fill:currentColor;shape-rendering:crispEdges}
+.wrap{max-width:1240px;margin:auto;padding:0 20px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding-block:20px 18px!important}
+header h1{margin-right:auto}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+#redo svg{transform:scaleX(-1)}
+main{display:grid;gap:22px;grid-template-columns:132px minmax(0,1fr) 288px;align-items:start}
+#tools{display:grid;gap:12px}
+#tools button{justify-content:flex-start}
+.stage{display:grid;gap:14px;justify-items:center}
+#vp{display:flex;width:min(100%,calc(max(280px,100vh - 230px)*var(--r,1)));aspect-ratio:var(--r,1);overflow:hidden;background:var(--soft);scrollbar-color:var(--line) var(--soft);overscroll-behavior:contain;box-shadow:0 -5px var(--line),0 5px var(--line),5px 0 var(--line),-5px 0 var(--line)}
+#vp.big{overflow:auto}
+#cv{display:block;flex:none;margin:auto;touch-action:none;cursor:crosshair;image-rendering:pixelated;background:#fff}
+#cv.hand{cursor:grab}#cv.hand:active{cursor:grabbing}
+#zf{min-width:84px}
+.under{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#info{font-size:15px;text-align:center}
+.side{display:grid;gap:22px}
+.card{background:var(--card);padding:14px}
+.pal{display:grid;grid-template-columns:repeat(6,1fr);gap:0;box-shadow:0 0 0 3px var(--line)}
+.pal button{min-height:40px;padding:0;box-shadow:none;position:relative}
+.pal button[aria-pressed=true]::after{content:"";width:14px;height:14px;background:#fff;box-shadow:0 0 0 3px #1f1a33}
+.pick{display:flex;gap:14px;align-items:center;margin-top:14px;font-size:15px}
+.pick input{width:64px;height:44px;padding:0;border:3px solid var(--line);background:none;cursor:pointer;flex:none}
+.br{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.br button{flex-direction:column;gap:4px;padding:7px 0;font-size:13px;min-height:62px}
+.br svg{width:28px;height:28px}
+.size{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:15px}
+.size input{flex:1;height:44px;accent-color:var(--hot)}
+.size output{font:18px Galmuri11,sans-serif;width:3em;text-align:right}
+@media(max-width:1000px){
+ main{grid-template-columns:minmax(0,1fr) 264px;gap:18px}
+ #tools{grid-column:1/-1;grid-template-columns:repeat(9,1fr);gap:9px}
+ #tools button{flex-direction:column;justify-content:center;gap:4px;padding:6px 0;font-size:13px}
+ .side{gap:18px}
+}
+@media(max-width:640px){
+ main{grid-template-columns:minmax(0,1fr)}
+ #tools{grid-template-columns:repeat(5,1fr);order:1}.stage{order:0}.side{order:2}
+ h1{font-size:30px;width:100%}
+ header .acts{gap:9px}header .acts button{padding-inline:7px;font-size:14px}
+}
+</style>
+<div id="student">
+<header class="wrap">
+  <h1>픽셀 브러쉬</h1>
+  <div class="acts">
+    <button id="undo" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)"></button>
+    <button id="redo" aria-label="다시 하기" title="다시 하기 (Ctrl+Y)"></button>
+    <button id="new">새 도화지</button>
+    <button id="keep">보관하기</button>
+    <button id="save" class="hot">그림 저장</button>
+  </div>
+</header>
+<main class="wrap">
+  <div id="tools" role="group" aria-label="도구"></div>
+  <div class="stage">
+    <div id="vp"><canvas id="cv" tabindex="0" aria-label="픽셀 도화지. 방향키로 움직이고 스페이스로 칠해요."></canvas></div>
+    <div class="under" role="group" aria-label="확대와 축소">
+      <button id="zo" title="축소 (-)">− 축소</button>
+      <button id="zf" title="화면에 맞추기 (0)" aria-label="화면에 맞추기">100%</button>
+      <button id="zi" title="확대 (+)">+ 확대</button>
+    </div>
+    <div class="under" role="group" aria-label="대칭과 격자">
+      <button id="mx" aria-pressed="false">좌우 대칭</button>
+      <button id="my" aria-pressed="false">상하 대칭</button>
+      <button id="gr" aria-pressed="true">격자 보기</button>
+    </div>
+    <p id="info">처음 보이는 고양이는 예시 그림이에요. ‘새 도화지’를 누르고 시작해요.</p>
+  </div>
+  <div class="side">
+    <section class="card"><h2>색깔</h2>
+      <div class="pal" id="pal"></div>
+      <label class="pick" for="col"><input type="color" id="col" value="#ff6b6b">다른 색 만들기</label>
+    </section>
+    <section class="card"><h2>브러쉬</h2>
+      <div class="br" id="br"></div>
+      <label class="size" for="sz">굵기<input type="range" id="sz" min="1" max="8" value="2"><output id="szo" for="sz">2칸</output></label>
+    </section>
+  </div>
+</main>
+
+<style>
+.low{background:var(--soft);margin-top:36px;padding-block:30px 40px}
+.low>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.low p{font-size:15px;margin-bottom:12px}
+.own{display:grid;gap:14px;margin-top:18px}
+.own .row{align-items:end}
+.own label.f{display:grid;gap:6px;font-size:15px}
+.own input[type=number]{font:18px Galmuri11,sans-serif;width:84px;height:44px;border:0;padding:0 10px;color:var(--ink);background:var(--card);box-shadow:0 -3px var(--line),0 3px var(--line),3px 0 var(--line),-3px 0 var(--line)}
+.th{padding:4px;width:64px;height:64px}
+.th canvas,.gal canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:22px;grid-column:1/-1}
+.gal figure{margin:0;display:grid;gap:9px}
+.gal .op{padding:0;aspect-ratio:1;background:#fff;overflow:hidden}
+.gal figcaption{display:flex;align-items:center;gap:8px;font-size:15px}
+.gal figcaption span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gal figcaption button{font-size:13px;padding:4px 9px}
+.keepbox{grid-column:1/-1}
+@media(max-width:860px){.low>div{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="low"><div class="wrap">
+  <section><h2>도화지 크기</h2><p>칸이 많을수록 자세히 그릴 수 있어요.</p><div class="row" id="ns"></div>
+    <form class="own" id="own" novalidate>
+      <div class="row"><label class="f" for="cw">가로 칸<input type="number" id="cw" min="4" max="128" step="1" inputmode="numeric" value="32"></label>
+      <label class="f" for="ch">세로 칸<input type="number" id="ch" min="4" max="128" step="1" inputmode="numeric" value="32"></label>
+      <button>이 크기로</button></div>
+      <label class="ck" for="kp"><input type="checkbox" id="kp">지금 그림을 그대로 두고 크기만 바꾸기</label>
+      <p id="om" role="status">4칸부터 128칸까지 정할 수 있어요.</p>
+    </form></section>
+  <section><h2>밑그림 따라 그리기</h2><p>흐린 밑그림 위에 색을 칠해요.</p><div class="row" id="gd"></div></section>
+  <section><h2>사진을 픽셀로</h2><p>사진을 고르면 지금 도화지 크기에 맞춰 바꿔요. 사진은 어디에도 올라가지 않아요.</p>
+    <button id="phb">사진 고르기</button><input type="file" id="ph" accept="image/*" hidden></section>
+  <section class="keepbox"><h2>내 보관함</h2><p id="gm">‘보관하기’를 누르면 그림이 이 컴퓨터의 브라우저에 모여요. 수업에 연결하면 선생님께도 가요.</p><div class="cls" id="cls"></div><div class="gal" id="gal"></div></section>
+</div></div>
+<footer class="wrap"><a class="btn" href="#teacher">선생님 화면</a></footer>
+</div>
+
+<style>
+body.t #student,body:not(.t) #teach{display:none}
+.cls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:0 0 20px;font-size:15px}
+.gal .sent{flex:none;font-size:13px;background:#2b8a3e;color:#fff;padding:2px 7px}
+footer{padding-block:22px 30px!important}.btn{text-decoration:none;font-family:Galmuri11,sans-serif}
+#teach{padding-block:24px 48px}
+#teach .top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:26px}#teach .top h1{margin-right:auto}
+#teach h2{margin-top:0}
+.demo{background:var(--soft);padding:10px 14px;margin-bottom:22px;font-size:15px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px;margin-top:26px}
+.rooms button{justify-content:space-between;min-height:76px;padding:14px;font-size:18px;text-align:left}
+.rooms b{font:18px Galmuri11,sans-serif;background:var(--on);color:var(--onink);padding:3px 8px;flex:none}
+.mk{display:flex;flex-wrap:wrap;gap:14px;align-items:end;max-width:560px}.mk label{flex:1 1 220px;display:grid;gap:8px}
+.code{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;margin-bottom:26px}
+.code strong{font:44px/1 Galmuri11,sans-serif;letter-spacing:.08em}.code p{flex:1 1 200px;font-size:15px}
+.names{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px}
+.works{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 22px}
+.works button{width:100%;aspect-ratio:1;padding:0;background:#fff}
+.works img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block}
+.works p{margin-top:9px;overflow-wrap:anywhere;line-height:1.35}.works small{font-size:13px}
+#one img{display:block;width:100%;max-height:54vh;object-fit:contain;image-rendering:pixelated;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/20px 20px}
+#one{width:min(560px,calc(100vw - 32px))}#one>*+*{margin-top:14px}#one .acts,#join .acts{justify-content:flex-start}
+.err{font-weight:600}
+</style>
+<div id="teach" class="wrap"></div>
+<dialog id="one" aria-label="작품 크게 보기"></dialog>
+<dialog id="join" aria-labelledby="jt"><form id="jf" novalidate>
+  <h2 id="jt" style="margin:0">선생님께도 보내기</h2>
+  <p>보관할 때마다 선생님께도 보내요. 이름과 그림은 선생님만 볼 수 있어요.</p>
+  <p class="demo" id="jd" style="margin:0" hidden>연습 화면이에요. 실제 서버에는 저장되지 않아요.</p>
+  <div><label class="lab" for="jc">수업 코드</label><input type="text" id="jc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="선생님이 알려 준 6글자" style="margin-top:8px"></div>
+  <div><label class="lab" for="jn">이름</label><input type="text" id="jn" maxlength="20" autocomplete="off" placeholder="예: 5번 김하늘" style="margin-top:8px"></div>
+  <p id="je" class="err" role="alert" hidden></p>
+  <div class="acts"><button class="hot" id="jo">연결하기</button><button type="button" id="js">이 컴퓨터에만 보관</button></div>
+</form></dialog>
+
+<style>
+dialog{border:0;padding:20px;width:min(400px,calc(100vw - 40px));background:var(--bg);color:var(--ink);box-shadow:0 -5px var(--line),0 5px var(--line),5px 0 var(--line),-5px 0 var(--line)}
+dialog::backdrop{background:#120d22b3}
+dialog form{display:grid;gap:16px}
+#im{max-width:min(240px,60%);max-height:240px;margin:auto;display:block;image-rendering:pixelated;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/20px 20px}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--hot)}
+#msg{font-size:15px}
+dialog .acts{justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1a33;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 32px);z-index:5;box-shadow:0 0 0 3px #fff}
+#toast[hidden]{display:none}#toast button{background:#ffd43b;color:#1f1a33;box-shadow:none;flex:none}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form method="dialog">
+  <h2 id="dt" style="margin:0">그림 저장</h2>
+  <img id="im" alt="저장할 그림 미리 보기">
+  <div><label class="lab" for="nm">작품 이름</label><input type="text" id="nm" maxlength="30" placeholder="예: 3학년 1반 우주 고양이" style="margin-top:8px"></div>
+  <label class="ck" for="tr"><input type="checkbox" id="tr">빈칸을 투명하게</label>
+  <p id="msg">그림을 오른쪽 클릭하거나 길게 눌러서 저장할 수도 있어요.</p>
+  <div class="acts"><button value="x">닫기</button><button type="button" id="dl" class="hot">PNG로 내려받기</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button>되돌리기</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),INK='#1f1a33';
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+
+/* 도트 아이콘 */
+const ico=(rows,cls='i')=>{let p='';rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')p+=`M${x} ${y}h1v1h-1z`}));const w=Math.max(rows.length,rows[0].length);return `<svg class="${cls}" viewBox="0 0 ${w} ${w}" aria-hidden="true"><path d="${p}"/></svg>`};
+const TOOLS=[
+['pen','붓','B',['......##.','.....####','....####.','...####..','..####...','.####....','.###.....','##.......','.........']],
+['era','지우개','E',['..#####..','..#####..','..#####..','..#####..','..#...#..','..#...#..','..#####..','.........','#########']],
+['fill','채우기','G',['...#.....','..#.#....','.#...#...','########.','.######.#','..####..#','...##...#','........#','.........']],
+['pick','색 뽑기','I',['......##.','.....####','...#.###.','....###..','...#.##..','..#.#....','.#.#.....','###......','#........']],
+['line','직선','L',['.......##','.......##','......#..','.....#...','....#....','...#.....','..#......','##.......','##.......']],
+['rect','네모','R',['#########','#.......#','#.......#','#.......#','#.......#','#.......#','#.......#','#.......#','#########']],
+['oval','동그라미','O',['..#####..','.#.....#.','#.......#','#.......#','#.......#','#.......#','#.......#','.#.....#.','..#####..']],
+['move','옮기기','M',['....#....','...###...','....#....','.#..#..#.','#########','.#..#..#.','....#....','...###...','....#....']],
+['hand','화면 이동','H',['...#.#...','.#.#.#.#.','.#.#.#.#.','.#######.','########.','########.','.#######.','..#####..','..#####..']]];
+const UN=['..#......','.##......','#######..','.##...##.','..#....#.','.......#.','......##.','..#####..','.........'];
+$('undo').innerHTML=$('redo').innerHTML=ico(UN);
+
+/* 브러쉬 */
+const ST={heart:['.#.#.','#####','#####','.###.','..#..'],star:['..#..','..#..','#####','.###.','.#.#.'],flower:['##.##','##.##','..#..','##.##','##.##'],plus:['..#..','..#..','#####','..#..','..#..']};
+const BR=[['square','네모'],['round','둥근'],['spray','스프레이'],['check','체크'],['stripe','줄무늬'],['rain','무지개'],['heart','하트'],['star','별'],['flower','꽃'],['plus','십자'],['dark','어둡게'],['light','밝게']];
+const foot=(b,s,x,y)=>{
+  const o=[];
+  if(ST[b]){const k=Math.ceil(s/2),h=Math.floor(5*k/2);ST[b].forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='#')for(let v=0;v<k;v++)for(let u=0;u<k;u++)o.push([x-h+i*k+u,y-h+j*k+v])}));return o}
+  if(b==='spray')s=s*2+1;
+  const h=(s-1)>>1,m=(s-1)/2,R=Math.max(.6,s*s/4-.3),rd=b==='round'||b==='spray';
+  for(let j=0;j<s;j++)for(let i=0;i<s;i++){
+    const X=x-h+i,Y=y-h+j;
+    if(rd&&(i-m)**2+(j-m)**2>R)continue;
+    if(b==='check'&&(X+Y)&1)continue;
+    if(b==='stripe'&&Y&1)continue;
+    o.push([X,Y]);
+  }
+  return o};
+const brIcon=b=>{
+  if(ST[b])return ico(ST[b]);
+  const g=[];for(let y=0;y<8;y++){let r='';for(let x=0;x<8;x++){
+    const d=(x-3.5)**2+(y-3.5)**2;
+    r+=({square:x>0&&x<7&&y>0&&y<7,round:d<11,spray:d<18&&(x*7+y*5+x*y)%4===0,check:(x+y)%2===0,stripe:y%2===0,dark:x+y>4,light:x+y>10}[b])?'#':'.'}g.push(r)}
+  if(b==='rain')return '<svg class="i" viewBox="0 0 8 8" aria-hidden="true">'+['#ff5a5f','#ffa62b','#ffd43b','#40c057','#339af0','#845ef7'].map((c,i)=>`<path fill="${c}" d="M0 ${i+1}h8v1h-8z"/>`).join('')+'</svg>';
+  return ico(g)};
+
+const PAL=['#1f1a33','#6b6880','#b9b8c6','#ffffff','#7a4a2b','#c98a55','#c92a2a','#ff6b6b','#ffb3ba','#e64980','#9c36b5','#d0a2f7','#e8590c','#ffa94d','#ffd43b','#fff3a3','#2b8a3e','#69db7c','#0b7285','#3bc9db','#1c4fd8','#4dabf7','#b8e4ff','#ffd8b5'];
+const PN=['검정','진회색','회색','하양','갈색','연갈색','진빨강','빨강','연분홍','분홍','보라','연보라','주황','연주황','노랑','연노랑','초록','연두','청록','하늘청록','파랑','하늘','연하늘','살구'];
+
+/* 밑그림: 왼쪽 절반만 적고 좌우로 뒤집어 붙임 */
+const K={k:'#1f1a33',o:'#ffa94d',d:'#e8590c',w:'#ffffff',p:'#ffb3ba',r:'#ff6b6b',b:'#1c4fd8',g:'#2b8a3e',y:'#ffd43b',c:'#4dabf7'};
+const SP={
+고양이:'......../..k...../.kok..../.kpokkkk/.koooooo/kooooood/kooooooo/kookwooo/kookkooo/koooooow/kpooowwp/koooowkw/.kooowwk/..koooww/...kkkkk/........',
+하트:'......../......../..kkk.../.krrrk../krwwrrk./krwrrrrk/krrrrrrr/krrrrrrr/.krrrrrr/..krrrrr/...krrrr/....krrr/.....krr/......kr/.......k/........',
+눈사람:'....kkkk/....kbbb/....krrr/..kkkkkk/....kwww/...kwwkw/...kwwwo/...kpwww/....krrr/...krrrr/..kwwwww/.kwwwwwk/.kwwwwww/.kwwwwwk/..kwwwww/...kkkkk',
+튤립:'......../....k..k/...kpkkp/...kpppp/...kpppp/...kpprp/...kpppp/....kppp/.....kkk/.......g/.g.....g/.gg....g/..ggg..g/...ggg.g/....gggg/.......g',
+로봇:'.......y/.......k/..kkkkkk/..kccccc/..kckkkk/kkckyykk/rkckyykk/kkckkkkk/..kccccc/..kkkkkk/...kcccc/.kkkcyyc/.kckcccc/.kkkcccc/...kkkkk/....kkk.'};
+const sprite=(name,w,h=w)=>{const a=Array(w*h).fill(''),k=Math.max(1,Math.floor(Math.min(w,h)/16)),rows=SP[name].split('/'),ox=(w-16*k)>>1,oy=(h-16*k)>>1;
+  for(let y=0;y<16*k;y++)for(let x=0;x<16*k;x++){const sx=Math.floor(x/k),c=rows[Math.floor(y/k)][sx<8?sx:15-sx];const u=x+ox,v=y+oy;if(K[c]&&u>=0&&v>=0&&u<w&&v<h)a[v*w+u]=K[c]}return a};
+const sample=()=>{const n=32,a=sprite('고양이',n);
+  for(let i=0;i<a.length;i++)if(!a[i]){const x=i%n,y=i/n|0;a[i]=y>27?((x+y)&1?'#69db7c':'#2b8a3e'):'#b8e4ff'}
+  for(const [x,y] of foot('heart',1,16,3))a[y*n+x]='#ff6b6b';
+  return {w:n,h:n,d:a}};
+
+/* 상태 */
+let W,H,px,tool='pen',brush='square',size=2,color='#ff6b6b',mx=false,my=false,grid=true,guide='',gpx=null,hov=null,name='';
+let und=[],red=[],drag=null;
+const cv=$('cv'),cx=cv.getContext('2d');
+const old=s=>s&&s.n&&!s.w?{...s,w:s.n,h:s.n}:s; /* 예전 저장 형식(정사각형 n) */
+const snap=()=>({w:W,h:H,d:px.slice()});
+const load=s=>{W=s.w;H=s.h;px=s.d.slice();if(cv.dataset.s!==W+'x'+H){cv.dataset.s=W+'x'+H;zoom=1}$('vp').style.setProperty('--r',Math.max(.7,Math.min(2,W/H)));fitCv();$('cw').value=W;$('ch').value=H;gpx=guide?sprite(guide,W,H):null;hov=null;marks();draw()};
+const push=s=>{und.push(s);if(und.length>80)und.shift();red=[];after()};
+let tm;const after=()=>{$('undo').disabled=!und.length;$('redo').disabled=!red.length;clearTimeout(tm);tm=setTimeout(persist,400)};
+const state=()=>({w:W,h:H,d:px,tool,brush,size,color,mx,my,grid,guide,name});
+const persist=()=>store.set('pixel-brush-now',state());
+const undo=()=>{if(drag||!und.length)return;red.push(snap());load(und.pop());after()};
+const redo=()=>{if(drag||!red.length)return;und.push(snap());load(red.pop());after()};
+
+/* 확대·축소 */
+let zoom=1;const vp=$('vp');
+const fitCv=()=>{const w=Math.min(vp.offsetWidth,vp.offsetHeight*W/H)*zoom;vp.classList.toggle('big',zoom>1.001);cv.style.width=w+'px';cv.style.height=w*H/W+'px';
+  $('zf').textContent=Math.round(zoom*100)+'%';$('zo').disabled=zoom<=.5;$('zi').disabled=zoom>=12;draw()};
+const zoomTo=(z,at)=>{ /* at(화면 좌표)에 있던 칸이 그 자리에 남게 확대 */
+  const v=vp.getBoundingClientRect(),[x,y]=at||[v.left+v.width/2,v.top+v.height/2],r=cv.getBoundingClientRect(),fx=(x-r.left)/r.width,fy=(y-r.top)/r.height;
+  zoom=Math.max(.5,Math.min(12,z));fitCv();
+  const q=cv.getBoundingClientRect();vp.scrollLeft+=q.left+fx*q.width-x;vp.scrollTop+=q.top+fy*q.height-y};
+const fitView=()=>{zoom=1;fitCv();vp.scrollTo(0,0)};
+const vo=new ResizeObserver(()=>fitCv());
+vp.addEventListener('wheel',e=>{e.preventDefault();if(drag||pan)return;
+  const d=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zoomTo(zoom*Math.exp(-Math.max(-150,Math.min(150,d))*(e.ctrlKey?.008:.0015)),[e.clientX,e.clientY])},{passive:false});
+
+/* 그리기 */
+let raf=0;const draw=()=>{raf||=requestAnimationFrame(paint)};
+const paint=()=>{raf=0;
+  const c=Math.max(4,Math.min(Math.floor(2560/Math.max(W,H)),Math.round(cv.clientWidth*Math.min(devicePixelRatio||1,2)/W)));
+  if(cv.width!==c*W||cv.height!==c*H){cv.width=c*W;cv.height=c*H}
+  cx.globalAlpha=1;cx.fillStyle='#fff';cx.fillRect(0,0,c*W,c*H);
+  for(let i=0;i<px.length;i++){const x=i%W*c,y=(i/W|0)*c;
+    if(px[i]){cx.fillStyle=px[i];cx.fillRect(x,y,c,c)}
+    else if(gpx&&gpx[i]){cx.globalAlpha=.3;cx.fillStyle=gpx[i];cx.fillRect(x,y,c,c);cx.globalAlpha=1}}
+  if(grid)for(let i=1;i<Math.max(W,H);i++){cx.fillStyle=i%8?'#1f1a3322':'#1f1a3355';if(i<W)cx.fillRect(i*c,0,1,c*H);if(i<H)cx.fillRect(0,i*c,c*W,1)}
+  cx.fillStyle='#ff3b6b';
+  if(mx)for(let i=0;i<H;i++)cx.fillRect(W*c/2-1,i*c,2,c/2);
+  if(my)for(let i=0;i<W;i++)cx.fillRect(i*c,H*c/2-1,c/2,2);
+  if(hov&&!drag&&tool!=='hand'){
+    const cells=tool==='pen'?foot(brush,size,...hov):tool==='era'||tool==='line'||tool==='rect'||tool==='oval'?foot('square',size,...hov):[hov];
+    for(const [x,y] of cells){
+      cx.globalAlpha=.55;cx.fillStyle=tool==='era'?'#fff':tool==='pick'||tool==='move'?'#ffffff':color;cx.fillRect(x*c,y*c,c,c);
+      cx.globalAlpha=.8;cx.strokeStyle=INK;cx.lineWidth=1;cx.strokeRect(x*c+.5,y*c+.5,c-1,c-1)}
+    cx.globalAlpha=1}
+};
+const ro=new ResizeObserver(draw);
+
+const put=(x,y,f)=>{const pts=[[x,y]];if(mx)pts.push([W-1-x,y]);if(my)pts.push([x,H-1-y]);if(mx&&my)pts.push([W-1-x,H-1-y]);
+  for(const [a,b] of pts)if(a>=0&&b>=0&&a<W&&b<H){const i=b*W+a;px[i]=typeof f==='function'?f(i):f}};
+const shade=(h,to)=>'#'+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);return Math.round(v+(to-v)*.18).toString(16).padStart(2,'0')}).join('');
+const hsl=h=>{const f=k=>{k=(k+h/30)%12;return Math.round(255*(.62-.38*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)};
+const dab=(x,y)=>{
+  if(tool==='era')return foot('square',size,x,y).forEach(p=>put(...p,''));
+  if(brush==='spray')return foot('spray',size,x,y).forEach(p=>{if(Math.random()<.14)put(...p,color)});
+  if(brush==='rain'){const c=hsl(drag.step++*18%360);return foot('square',size,x,y).forEach(p=>put(...p,c))}
+  if(brush==='dark'||brush==='light')return foot('square',size,x,y).forEach(p=>put(...p,i=>{if(drag.seen.has(i)||!px[i])return px[i];drag.seen.add(i);return shade(px[i],brush==='dark'?0:255)}));
+  if(ST[brush]){const g=5*Math.ceil(size/2)+1;if(drag.st&&Math.max(Math.abs(x-drag.st[0]),Math.abs(y-drag.st[1]))<g)return;drag.st=[x,y]}
+  foot(brush,size,x,y).forEach(p=>put(...p,color))};
+const seg=(a,b,f)=>{let [x,y]=a;const dx=Math.abs(b[0]-x),dy=-Math.abs(b[1]-y),sx=x<b[0]?1:-1,sy=y<b[1]?1:-1;let e=dx+dy;
+  for(;;){f(x,y);if(x===b[0]&&y===b[1])return;const t=2*e;if(t>=dy){e+=dy;x+=sx}if(t<=dx){e+=dx;y+=sy}}};
+const shape=(a,b)=>{px=drag.base.d.slice();
+  const f=(x,y)=>foot('square',size,x,y).forEach(p=>put(...p,color));
+  if(tool==='line')return seg(a,b,f);
+  const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
+  if(tool==='rect'){for(let x=x0;x<=x1;x++){f(x,y0);f(x,y1)}for(let y=y0;y<=y1;y++){f(x0,y);f(x1,y)}return}
+  const X=(x0+x1)/2,Y=(y0+y1)/2,rx=(x1-x0)/2,ry=(y1-y0)/2;
+  for(let x=x0;x<=x1;x++){const v=rx?ry*Math.sqrt(Math.max(0,1-((x-X)/rx)**2)):ry;f(x,Math.round(Y-v));f(x,Math.round(Y+v))}
+  for(let y=y0;y<=y1;y++){const v=ry?rx*Math.sqrt(Math.max(0,1-((y-Y)/ry)**2)):rx;f(Math.round(X-v),y);f(Math.round(X+v),y)}};
+const flood=(x,y,c)=>{const from=px[y*W+x];if(from===c)return;const q=[[x,y]];
+  while(q.length){const [a,b]=q.pop();if(a<0||b<0||a>=W||b>=H||px[b*W+a]!==from)continue;px[b*W+a]=c;q.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}};
+const fillAt=(x,y)=>{const p=[[x,y]];if(mx)p.push([W-1-x,y]);if(my)p.push([x,H-1-y]);if(mx&&my)p.push([W-1-x,H-1-y]);p.forEach(q=>flood(...q,color))};
+const shift=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],o=drag.base.d;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=x-dx,v=y-dy;px[y*W+x]=u>=0&&v>=0&&u<W&&v<H?o[v*W+u]:''}};
+
+const cell=e=>{const r=cv.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*W),Math.floor((e.clientY-r.top)/r.height*H)]};
+const inside=p=>p[0]>=0&&p[1]>=0&&p[0]<W&&p[1]<H;
+const begin=p=>{
+  if(tool==='pick'){if(inside(p)&&px[p[1]*W+p[0]]){setColor(px[p[1]*W+p[0]]);setTool('pen')}return}
+  drag={base:snap(),a:p,p,step:0,seen:new Set()};
+  if(tool==='fill')return;
+  if(tool==='pen'||tool==='era')dab(...p);else if(tool!=='move')shape(p,p);
+  if(tool==='pen'&&brush==='spray')drag.t=setInterval(()=>{dab(...drag.p);draw()},60);
+  draw()};
+const step=p=>{if(tool==='fill'||p[0]===drag.p[0]&&p[1]===drag.p[1])return;
+  if(tool==='pen'||tool==='era'){let first=true;seg(drag.p,p,(x,y)=>{if(!first)dab(x,y);first=false})}
+  else if(tool==='move')shift(drag.a,p);else shape(drag.a,p);
+  drag.p=p;draw()};
+const end=()=>{if(!drag)return;clearInterval(drag.t);if(tool==='fill'&&inside(drag.a))fillAt(...drag.a);const b=drag.base;drag=null;if(b.d.some((c,i)=>c!==px[i]))push(b);draw()};
+let pid=null,pan=null,pinch=null;const pts=new Map();
+const two=()=>{const [a,b]=[...pts.values()];return {d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]}};
+const cancel=()=>{if(drag){clearInterval(drag.t);px=drag.base.d;drag=null;draw()}pid=null;pan=null};
+cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
+cv.addEventListener('pointerdown',e=>{if(e.button>1||pinch)return;const hand=tool==='hand'||e.button===1;
+  if(e.pointerType==='touch'){pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){cancel();pinch={...two(),z:zoom};try{cv.setPointerCapture(e.pointerId)}catch{}return}}
+  if(pid!==null)return;e.preventDefault();cv.focus({preventScroll:true});pid=e.pointerId;try{cv.setPointerCapture(pid)}catch{}
+  if(hand)pan=[e.clientX,e.clientY];else begin(cell(e))});
+cv.addEventListener('pointermove',e=>{
+  if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch){if(pts.size<2)return;const t=two(),o=pinch.m;zoomTo(pinch.z*t.d/pinch.d,o);vp.scrollLeft-=t.m[0]-o[0];vp.scrollTop-=t.m[1]-o[1];pinch.m=t.m;return}
+  if(pan&&e.pointerId===pid){vp.scrollLeft-=e.clientX-pan[0];vp.scrollTop-=e.clientY-pan[1];pan=[e.clientX,e.clientY];return}
+  if(drag&&e.pointerId===pid){(e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]).forEach(v=>step(cell(v)));return}
+  if(e.pointerType!=='touch'){hov=cell(e);draw()}});
+const up=e=>{pts.delete(e.pointerId);if(pinch){if(!pts.size)pinch=null;return}if(e.pointerId===pid){pid=null;pan=null;end()}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
+cv.addEventListener('pointerleave',()=>{hov=null;draw()});
+cv.addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(m){e.preventDefault();hov||=[W>>1,H>>1];hov=[Math.max(0,Math.min(W-1,hov[0]+m[0])),Math.max(0,Math.min(H-1,hov[1]+m[1]))];draw();
+    const u=cv.clientWidth/W,X=hov[0]*u,Y=hov[1]*u;vp.scrollLeft=Math.max(X+2*u-vp.clientWidth,Math.min(X-u,vp.scrollLeft));vp.scrollTop=Math.max(Y+2*u-vp.clientHeight,Math.min(Y-u,vp.scrollTop))}
+  else if(e.key===' '&&hov&&!drag){e.preventDefault();const h=hov;begin(h);end()}});
+addEventListener('keydown',e=>{if(/^(text|file|number)$/.test(e.target.type)||document.querySelector('dialog[open]')||document.body.classList.contains('t'))return;
+  const k=e.key.toLowerCase();
+  if(e.ctrlKey||e.metaKey){if(e.code==='KeyZ'){e.preventDefault();e.shiftKey?redo():undo()}else if(e.code==='KeyY'){e.preventDefault();redo()}return}
+  if(e.altKey)return;
+  const t=TOOLS.find(t=>e.code==='Key'+t[2]);if(t)setTool(t[0]);
+  else if(k==='+'||k==='=')zoomTo(zoom*1.25);else if(k==='-')zoomTo(zoom/1.25);else if(k==='0')fitView();
+  else if(k==='[')setSize(size-1);else if(k===']')setSize(size+1)});
+
+/* 화면 부품 */
+$('tools').innerHTML=TOOLS.map(t=>`<button data-t="${t[0]}" title="${t[1]} (${t[2]})">${ico(t[3])}${t[1]}</button>`).join('');
+$('br').innerHTML=BR.map(b=>`<button data-b="${b[0]}">${brIcon(b[0])}${b[1]}</button>`).join('');
+$('pal').innerHTML=PAL.map((c,i)=>`<button data-c="${c}" style="background:${c}" aria-label="${PN[i]}" title="${PN[i]}"></button>`).join('');
+$('ns').innerHTML=[16,32,48,64].map(v=>`<button data-n="${v}">${v}×${v}</button>`).join('');
+const thumb=(d,m,h=m)=>{const c=document.createElement('canvas');c.width=m;c.height=h;const x=c.getContext('2d');d.forEach((v,i)=>{if(v){x.fillStyle=v;x.fillRect(i%m,i/m|0,1,1)}});return c};
+{const b=document.createElement('button');b.dataset.g='';b.textContent='없음';b.style.height='64px';$('gd').append(b);
+for(const k in SP){const b=document.createElement('button');b.className='th';b.dataset.g=k;b.title=k;b.setAttribute('aria-label',k);b.append(thumb(sprite(k,16),16));$('gd').append(b)}}
+const marks=()=>{
+  const on=(s,f)=>document.querySelectorAll(s).forEach(b=>b.setAttribute('aria-pressed',f(b.dataset)));
+  on('[data-t]',d=>d.t===tool);cv.classList.toggle('hand',tool==='hand');on('[data-b]',d=>d.b===brush&&tool==='pen');on('[data-c]',d=>d.c===color);on('[data-n]',d=>+d.n===W&&W===H);on('[data-g]',d=>d.g===guide);
+  $('mx').setAttribute('aria-pressed',mx);$('my').setAttribute('aria-pressed',my);$('gr').setAttribute('aria-pressed',grid);
+  $('col').value=color;$('sz').value=size;$('szo').textContent=size+'칸'};
+const setTool=t=>{if(drag)return;tool=t;marks();draw();after()};
+const setColor=c=>{color=c;if(tool==='era')tool='pen';marks();draw();after()};
+const setSize=s=>{size=Math.max(1,Math.min(8,s));marks();draw();after()};
+const click=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)f(b.dataset)});
+click('tools',d=>setTool(d.t));click('br',d=>{brush=d.b;setTool('pen')});click('pal',d=>setColor(d.c));
+$('col').addEventListener('input',e=>setColor(e.target.value));$('sz').addEventListener('input',e=>setSize(+e.target.value));
+$('zi').onclick=()=>zoomTo(zoom*1.25);$('zo').onclick=()=>zoomTo(zoom/1.25);$('zf').onclick=fitView;
+$('undo').onclick=undo;$('redo').onclick=redo;
+$('mx').onclick=()=>{mx=!mx;marks();draw();after()};$('my').onclick=()=>{my=!my;marks();draw();after()};$('gr').onclick=()=>{grid=!grid;marks();draw();after()};
+let tt;const toast=(t,f)=>{const b=$('toast');b.firstChild.textContent=t;b.lastChild.hidden=!f;b.lastChild.style.display=f?'':'none';b.lastChild.onclick=()=>{b.hidden=true;f()};b.hidden=false;clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,6000)};
+const TIP='마우스 휠이나 두 손가락으로 확대하고, ‘화면 이동’으로 끌어서 옮겨요.';
+const swap=(s,msg)=>{push(snap());load(s);$('info').textContent=TIP;toast(msg,undo)};
+const blank=(w,h=w)=>({w,h,d:Array(w*h).fill('')});
+const resize=(w,h)=>{
+  if(w===W&&h===H)return toast(`지금 도화지가 ${w}×${h}이에요.`);
+  const s=blank(w,h);
+  if($('kp').checked){const ox=(w-W)>>1,oy=(h-H)>>1;px.forEach((c,i)=>{const x=i%W+ox,y=(i/W|0)+oy;if(c&&x>=0&&y>=0&&x<w&&y<h)s.d[y*w+x]=c});swap(s,`그림을 두고 ${w}×${h}로 바꿨어요.`)}
+  else{name='';swap(s,`${w}×${h} 새 도화지예요.`)}
+  cv.scrollIntoView({block:'center'})};
+$('new').onclick=()=>{name='';swap(blank(W,H),'새 도화지를 폈어요.')};
+click('ns',d=>resize(+d.n,+d.n));
+$('own').addEventListener('submit',e=>{e.preventDefault();const v=['cw','ch'].map(i=>+$(i).value),bad=v.findIndex(x=>!Number.isInteger(x)||x<4||x>128);
+  $('om').textContent=bad<0?'4칸부터 128칸까지 정할 수 있어요.':`${bad?'세로':'가로'} 칸은 4부터 128 사이의 숫자로 써 주세요.`;
+  if(bad<0)resize(...v);else $(bad?'ch':'cw').focus()});
+click('gd',d=>{guide=d.g;gpx=guide?sprite(guide,W,H):null;marks();draw();after();
+  if(guide&&px.some(c=>c))swap(blank(W,H),`${guide} 밑그림을 깔았어요.`);
+  if(guide)cv.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+
+/* 사진 */
+$('phb').onclick=()=>$('ph').click();
+$('ph').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const s=Math.min(im.naturalWidth/W,im.naturalHeight/H),sw=s*W,sh=s*H;
+    let c=document.createElement('canvas');c.width=W*8;c.height=H*8;let x=c.getContext('2d');x.imageSmoothingQuality='high';
+    x.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,0,0,W*8,H*8);URL.revokeObjectURL(u);
+    const q=x.getImageData(0,0,W*8,H*8).data,d=[];
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){let r=0,g=0,b=0,a=0;
+      for(let v=0;v<8;v++)for(let w=0;w<8;w++){const o=((j*8+v)*W*8+i*8+w)*4,t=q[o+3];r+=q[o]*t;g+=q[o+1]*t;b+=q[o+2]*t;a+=t}
+      d.push(a<8160?'':'#'+[r,g,b].map(v=>Math.min(255,Math.round(v/a/17)*17).toString(16).padStart(2,'0')).join(''))}
+    swap({w:W,h:H,d},'사진을 픽셀로 바꿨어요.');cv.scrollIntoView({block:'center'})};
+  im.onerror=()=>{URL.revokeObjectURL(u);toast('이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요.')};im.src=u});
+
+/* 보관함 */
+let cls=null,who='';
+let gal=store.get('pixel-brush-gallery',[]);gal=Array.isArray(gal)?gal.map(old):[];
+const drawGal=()=>{$('gal').replaceChildren(...gal.map(g=>{const f=document.createElement('figure'),o=document.createElement('button'),c=document.createElement('figcaption'),s=document.createElement('span'),x=document.createElement('button');
+  o.className='op';o.setAttribute('aria-label',g.name+' 열기');o.append(thumb(g.d,g.w,g.h));o.onclick=()=>{swap({w:g.w,h:g.h,d:g.d},'보관한 그림을 열었어요.');name=g.name;scrollTo({top:0})};
+  s.textContent=g.name;x.textContent='삭제';x.onclick=()=>{const old=gal;gal=gal.filter(v=>v!==g);store.set('pixel-brush-gallery',gal);drawGal();toast('그림을 삭제했어요.',()=>{gal=old;store.set('pixel-brush-gallery',gal);drawGal()})};
+  c.append(s);if(g.sent&&cls&&g.sent===cls.code){const t=document.createElement('span');t.className='sent';t.textContent='보냄';c.append(t)}
+  else if(cls){const t=document.createElement('button');t.textContent='보내기';t.onclick=()=>{t.disabled=true;send(g)};c.append(t)}
+  c.append(x);f.append(o,c);return f}))};
+$('keep').onclick=()=>{if(!px.some(c=>c))return toast('아직 빈 도화지예요. 먼저 그려 주세요.');
+  if(gal.length>=30)return toast('보관함이 가득 찼어요(30장). 하나를 삭제해 주세요.');
+  const g={id:rid(16),name:name||`그림 ${gal.length+1}`,w:W,h:H,d:px.slice()},ok=store.set('pixel-brush-gallery',[g,...gal]);
+  if(!ok&&!cls)return toast('이 브라우저에는 보관할 수 없어요. ‘그림 저장’을 써 주세요.');
+  gal=[g,...gal];drawGal();
+  if(cls)send(g);else if(ss.get('solo'))toast('아래 보관함에 넣었어요.');else{wait=g;openJoin()}};
+
+/* ---------- 서버: Firebase Realtime Database (수업 퀴즈·작품 게시판과 같은 프로젝트) ----------
+   아래 값은 비밀번호가 아니며, 데이터는 database.rules.json 규칙으로 보호됩니다. */
+const CFG={apiKey:"AIzaSyDiZ_dTDZsO8Jn41q8j-HGRJkyX_SyPUss",authDomain:"class-quiz-live.firebaseapp.com",databaseURL:"https://class-quiz-live-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"class-quiz-live",appId:"1:784870557199:web:964009ca8ba15e465c857a"};
+const par=new URLSearchParams(location.search),DEMO=!!window.claude||self!==top||par.has('demo')||location.protocol==='file:';
+const TS={'.sv':'timestamp'},E=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function rid(n){return [...crypto.getRandomValues(new Uint8Array(n))].map(x=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[x%31]).join('')}
+const mem={},ss={get(k){try{return sessionStorage.getItem('px-'+k)??mem[k]??''}catch{return mem[k]||''}},set(k,v){mem[k]=v;try{sessionStorage.setItem('px-'+k,v)}catch{}}};
+const limit=(p,ms=15000)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n({code:'timeout'}),ms))]);
+const script=u=>new Promise((y,n)=>{const e=document.createElement('script');e.src=u;e.onload=y;e.onerror=()=>n({code:'network'});document.head.append(e)});
+const fireB=async()=>{
+  const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';await script(V+'app-compat.js');await Promise.all([script(V+'auth-compat.js'),script(V+'database-compat.js')]);
+  if(!firebase.apps.length)firebase.initializeApp(CFG);
+  const a=firebase.auth(),d=firebase.database(),U=u=>u&&{uid:u.uid,teacher:!u.isAnonymous};
+  await new Promise(y=>{const off=a.onAuthStateChanged(()=>{off();y()})});
+  return {user:()=>U(a.currentUser),student:async()=>U(a.currentUser||(await a.signInAnonymously()).user),
+    teacher:async()=>U((await a.signInWithPopup(new firebase.auth.GoogleAuthProvider())).user),out:()=>a.signOut(),
+    on(p,f,bad){const q=d.ref(p),g=q.on('value',v=>f(v.val()),bad);return()=>q.off('value',g)},
+    get:async p=>(await d.ref(p).get()).val(),up:m=>d.ref().update(m)}};
+const demoB=async()=>{
+  const now=Date.now(),mk=(i,name,title,k)=>['demo'+i,{uid:'x',name,title,w:16,h:16,png:thumb(sprite(k,16),16).toDataURL(),at:now-i*7e5}];
+  const D={pixel:{SAMPLE:{info:{title:'예시 수업',host:'t',open:true},art:Object.fromEntries([mk(1,'3번 김하늘','웃는 고양이','고양이'),mk(2,'7번 이바다','청소 로봇','로봇'),mk(3,'12번 박가람','눈 오는 날','눈사람'),mk(4,'3번 김하늘','봄 튤립','튤립')])}},pixelTeachers:{t:{SAMPLE:'예시 수업'}}};
+  const L=new Set(),at=p=>p.split('/').reduce((o,k)=>o?.[k],D)??null,cp=v=>v===null?null:JSON.parse(JSON.stringify(v));let u={uid:'s',teacher:false};
+  return {user:()=>u,student:async()=>u,teacher:async()=>u={uid:'t',teacher:true},out:async()=>{u={uid:'s',teacher:false}},
+    on(p,f){const g=()=>f(cp(at(p)));L.add(g);setTimeout(g,0);return()=>L.delete(g)},get:async p=>cp(at(p)),
+    up:async m=>{for(const p in m){const k=p.split('/'),l=k.pop();let o=D;for(const x of k)o=o[x]??={};if(m[p]===null)delete o[l];else o[l]=JSON.parse(JSON.stringify(m[p]),(_,b)=>b&&b['.sv']?Date.now():b)}L.forEach(g=>g())}}};
+let BK=null;const srv=()=>BK??=limit(DEMO?demoB():fireB(),20000).catch(e=>{BK=null;throw e});
+const why=e=>{const c=String(e?.code||e?.message||e);
+  if(/unauthorized-domain/.test(c))return 'Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 이 사이트 주소를 추가해 주세요.';
+  if(/popup/.test(c))return '로그인 창이 닫혔거나 막혔어요. 다시 눌러 주세요.';
+  if(/permission/i.test(c))return '서버가 허락하지 않았어요. Firebase 규칙을 새로 붙여 넣었는지 확인해 주세요.';
+  return '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.'};
+
+/* 학생: 수업 연결과 보내기 */
+let wait=null;
+const drawCls=()=>{const b=$('cls');b.replaceChildren();const p=document.createElement('p'),x=document.createElement('button');
+  p.textContent=cls?`${cls.title} · ${who} 이름으로 선생님께도 보내고 있어요.`:'수업 코드를 넣으면 선생님께도 그림이 가요.';
+  x.textContent=cls?'수업·이름 바꾸기':'수업 코드 넣기';x.onclick=()=>{wait=null;openJoin()};b.append(p,x);
+  if(cls){const o=document.createElement('button');o.textContent='연결 끊기';o.onclick=()=>{cls=null;who='';ss.set('code','');ss.set('who','');drawCls();drawGal()};b.append(o)}};
+const jerr=t=>{$('je').hidden=!t;$('je').textContent=t||''};
+const openJoin=()=>{$('jc').value=cls?.code||ss.get('code')||(par.get('c')||(DEMO?'SAMPLE':'')).toUpperCase().slice(0,6);$('jn').value=who;$('jd').hidden=!DEMO;jerr('');if(!$('join').open)$('join').showModal();$($('jc').value?'jn':'jc').focus()};
+const link=async(code,nm)=>{const b=await srv();await limit(b.student());const i=await limit(b.get(`pixel/${code}/info`));if(!i)return false;
+  cls={code,title:i.title};who=nm;ss.set('code',code);ss.set('who',nm);ss.set('solo','');drawCls();drawGal();return true};
+$('jf').addEventListener('submit',async e=>{e.preventDefault();const c=$('jc').value.trim().toUpperCase(),nm=$('jn').value.trim();
+  if(!/^[A-Z0-9]{6}$/.test(c)){jerr('수업 코드 6글자를 써 주세요.');return $('jc').focus()}
+  if(!nm){jerr('이름을 써 주세요.');return $('jn').focus()}
+  $('jo').disabled=true;jerr('');
+  try{if(!await link(c,nm))jerr('그런 수업 코드가 없어요. 글자를 다시 확인해 주세요.');
+    else{const g=wait;wait=null;$('join').close();if(g)send(g);else toast('수업에 연결했어요.')}}
+  catch(x){jerr(why(x))}$('jo').disabled=false});
+$('js').onclick=()=>{ss.set('solo','1');$('join').close()};
+$('join').addEventListener('close',()=>{if(wait){wait=null;toast('이 컴퓨터의 보관함에만 넣었어요.')}});
+async function send(g){
+  if(!cls)return;const c=cls,nm=who;toast('선생님께 보내는 중이에요.');g.id||=rid(16);
+  try{const b=await srv(),u=await limit(b.student());
+    await limit(b.up({[`pixel/${c.code}/art/${g.id}`]:{uid:u.uid,name:nm,title:g.name.slice(0,30),w:g.w,h:g.h,png:thumb(g.d,g.w,g.h).toDataURL('image/png'),at:TS}}));
+    g.sent=c.code;toast('보관하고 선생님께도 보냈어요.')}
+  catch(x){let m=why(x);
+    if(/permission/i.test(String(x?.code||x?.message))){try{const i=await limit((await srv()).get(`pixel/${c.code}/info`));m=!i?'없어진 수업이에요. 수업 코드를 다시 넣어 주세요.':i.open?m:'선생님이 그림 받기를 닫았어요.'}catch{}}
+    toast('이 컴퓨터에는 보관했지만 보내지 못했어요. '+m)}
+  store.set('pixel-brush-gallery',gal);drawGal()}
+
+/* 선생님 화면 (#teacher) */
+const T=$('teach');let offs=[],arts={},info=null,room='',only='',oneId='';
+const stop=()=>{offs.forEach(f=>f());offs=[]};
+const head=(t,x='')=>`${DEMO?'<p class="demo">연습 화면이에요. 여기서 만든 수업과 그림은 실제 서버에 저장되지 않아요.</p>':''}<div class="top"><h1>${E(t)}</h1>${x}<a class="btn" href="#">그림판으로</a></div>`;
+const fail=(x,again)=>{T.innerHTML=head('선생님 화면')+`<p class="err">${E(why(x))}</p><p style="margin-top:14px"><button id="ta">다시 하기</button></p>`;$('ta').onclick=again};
+const teacher=async()=>{stop();room='';T.innerHTML=head('선생님 화면')+'<p>서버에 연결하고 있어요.</p>';
+  let b;try{b=await srv()}catch(x){return fail(x,teacher)}
+  if(!document.body.classList.contains('t'))return;
+  if(!b.user()?.teacher){T.innerHTML=head('선생님 화면')+'<p>구글로 로그인하면 수업을 만들고 학생들이 보관한 그림을 볼 수 있어요.</p><p style="margin-top:18px"><button class="hot" id="tl">구글로 로그인</button></p><p class="err" id="te" role="alert" style="margin-top:14px"></p>';
+    $('tl').onclick=async()=>{$('tl').disabled=true;try{await b.teacher();rooms(b)}catch(x){$('te').textContent=why(x);$('tl').disabled=false}};return}
+  rooms(b)};
+const rooms=b=>{stop();room='';const me=b.user().uid;
+  T.innerHTML=head('내 수업','<button id="to">로그아웃</button>')+'<form class="mk" id="mk" novalidate><label class="lab" for="mt">새 수업 이름<input type="text" id="mt" maxlength="30" placeholder="예: 3학년 컴퓨터반"></label><button class="hot">수업 만들기</button></form><p class="err" id="te" role="alert" style="margin-top:14px"></p><div class="rooms" id="rs"><p>수업을 불러오고 있어요.</p></div>';
+  $('to').onclick=async()=>{stop();await b.out();teacher()};
+  $('mk').onsubmit=async e=>{e.preventDefault();const t=$('mt').value.trim();if(!t){$('te').textContent='수업 이름을 써 주세요.';return $('mt').focus()}
+    const c=rid(6);$('te').textContent='';
+    try{await limit(b.up({[`pixel/${c}`]:{info:{title:t,host:me,open:true}},[`pixelTeachers/${me}/${c}`]:t}));openRoom(b,c)}catch(x){$('te').textContent=why(x)}};
+  offs.push(b.on(`pixelTeachers/${me}`,v=>{const k=Object.entries(v||{}).sort((a,b)=>a[1].localeCompare(b[1],'ko'));
+    $('rs').innerHTML=k.length?k.map(([c,t])=>`<button data-r="${E(c)}"><span>${E(t)}</span><b>${E(c)}</b></button>`).join(''):'<p>아직 만든 수업이 없어요.</p>';
+    $('rs').querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>openRoom(b,x.dataset.r))},x=>{$('rs').innerHTML='';$('te').textContent=why(x)}))};
+const sure=(x,f)=>{if(x.dataset.y)return f();const o=x.textContent;x.dataset.y=1;x.textContent='한 번 더 누르면 삭제';setTimeout(()=>{x.dataset.y='';x.textContent=o},4000)};
+const png=v=>/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
+const when=t=>new Date(t).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'});
+const list=()=>Object.entries(arts).filter(([,a])=>!only||a.name===only).sort((a,b)=>b[1].at-a[1].at);
+const openRoom=(b,c)=>{stop();room=c;arts={};only='';info=null;scrollTo(0,0);
+  const url=location.origin+location.pathname+'?c='+c;
+  T.innerHTML=head('','<button id="bk">수업 목록</button>')+`<section class="card code"><div><h2>수업 코드</h2><strong>${E(c)}</strong></div><p>학생이 ‘보관하기’를 누르고 이 코드를 넣으면 돼요. 링크로 들어오면 코드가 미리 채워져요.</p><div class="acts"><button id="cp">학생 링크 복사</button><button id="op"></button><button id="rm">수업 삭제</button></div></section><p id="cu" style="overflow-wrap:anywhere;margin:-10px 0 24px" hidden></p><h2 id="ct"></h2><div class="names" id="ns2"></div><p class="err" id="te" role="alert"></p><div class="works" id="wk"><p>그림을 불러오고 있어요.</p></div>`;
+  const bad=x=>{$('wk').innerHTML='';$('te').textContent=why(x)},go=async m=>{try{$('te').textContent='';await limit(b.up(m));return true}catch(x){$('te').textContent=why(x)}};
+  $('bk').onclick=()=>rooms(b);
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('학생 링크를 복사했어요.')}catch{$('cu').hidden=false;$('cu').textContent=url}};
+  $('op').onclick=()=>info&&go({[`pixel/${c}/info/open`]:!info.open});
+  $('rm').onclick=e=>sure(e.currentTarget,async()=>{stop();if(await go({[`pixel/${c}`]:null,[`pixelTeachers/${b.user().uid}/${c}`]:null}))rooms(b);else openRoom(b,c)});
+  offs.push(b.on(`pixel/${c}/info`,v=>{if(!v)return;info=v;T.querySelector('h1').textContent=v.title;$('op').textContent=v.open?'그림 받기 닫기':'그림 받기 열기'},bad));
+  offs.push(b.on(`pixel/${c}/art`,v=>{arts=v||{};works(b);if($('one').open)arts[oneId]?one(b,oneId):$('one').close()},bad))};
+const works=b=>{const cnt={};Object.values(arts).forEach(a=>cnt[a.name]=(cnt[a.name]||0)+1);if(only&&!cnt[only])only='';
+  const names=Object.keys(cnt).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true})),all=Object.keys(arts).length;
+  $('ct').textContent=all?`학생 ${names.length}명이 그림 ${all}장을 보냈어요`:'아직 도착한 그림이 없어요';
+  $('ns2').innerHTML=all?['',...names].map(n=>`<button data-w="${E(n)}" aria-pressed="${n===only}">${n?E(n)+' '+cnt[n]:'모두'}</button>`).join(''):'';
+  $('ns2').querySelectorAll('button').forEach(x=>x.onclick=()=>{only=x.dataset.w;works(b)});
+  $('wk').innerHTML=list().map(([k,a])=>`<div><button data-o="${E(k)}" aria-label="${E(a.name)} ${E(a.title)} 크게 보기"><img src="${png(a.png)}" alt=""></button><p>${E(a.title)}<br><b>${E(a.name)}</b><br><small>${E(when(a.at))}</small></p></div>`).join('');
+  $('wk').querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>one(b,x.dataset.o))};
+const one=(b,k)=>{const a=arts[k],l=list().map(x=>x[0]),i=l.indexOf(k),d=$('one');if(!a)return;oneId=k;
+  d.innerHTML=`<h2>${E(a.title)}</h2><img src="${png(a.png)}" alt="${E(a.name)} 학생의 그림"><p>${E(a.name)} · ${+a.w}×${+a.h}칸 · ${E(when(a.at))}</p><div class="acts"><button id="o1">이전</button><button id="o2">다음</button><button id="o3" class="hot">PNG로 내려받기</button><button id="o4">삭제</button><button id="o5">닫기</button></div>`;
+  $('o1').disabled=i<=0;$('o2').disabled=i<0||i>=l.length-1;$('o1').onclick=()=>one(b,l[i-1]);$('o2').onclick=()=>one(b,l[i+1]);$('o5').onclick=()=>d.close();
+  $('o3').hidden=dl===null;if(dl===null)$('o3').style.display='none';
+  $('o3').onclick=()=>{const m=new Image();m.onload=()=>{const z=Math.ceil(1024/Math.max(m.width,m.height)),q=document.createElement('canvas');q.width=m.width*z;q.height=m.height*z;const x=q.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,q.width,q.height);x.imageSmoothingEnabled=false;x.drawImage(m,0,0,q.width,q.height);q.toBlob(v=>saveFile(v,`${a.name} ${a.title}`).catch(()=>{}))};m.src=png(a.png)};
+  $('o4').onclick=e=>sure(e.currentTarget,async()=>{try{await limit(b.up({[`pixel/${room}/art/${k}`]:null}))}catch(x){d.close();$('te').textContent=why(x)}});
+  if(!d.open)d.showModal()};
+const route=()=>{const t=location.hash==='#teacher';if(t===document.body.classList.contains('t'))return;document.body.classList.toggle('t',t);scrollTo(0,0);if(t)teacher();else{stop();fitCv()}};
+addEventListener('hashchange',route);
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="#"],a[href="#teacher"]');if(!a)return;e.preventDefault();location.hash=a.getAttribute('href')==='#'?'draw':'teacher';route()});
+
+/* PNG 저장 */
+let dl=window.claude?.use?undefined:'link';
+if(dl===undefined)window.claude.use('downloads').then(v=>{dl=v;btn()},()=>{dl=null;btn()});
+const btn=()=>{$('dl').disabled=!dl;if(dl===null){$('dl').hidden=true;$('dl').style.display='none';$('msg').textContent='그림을 오른쪽 클릭하거나 길게 눌러서 ‘이미지 저장’을 골라요.'}};btn();
+const big=()=>{const k=Math.ceil(1024/Math.max(W,H)),c=document.createElement('canvas');c.width=W*k;c.height=H*k;const x=c.getContext('2d');if(!$('tr').checked){x.fillStyle='#fff';x.fillRect(0,0,W*k,H*k)}x.imageSmoothingEnabled=false;x.drawImage(thumb(px,W,H),0,0,W*k,H*k);return c};
+const prev=()=>{$('im').src=big().toDataURL('image/png')};
+$('save').onclick=()=>{$('nm').value=name;prev();$('dlg').showModal()};
+$('tr').onchange=prev;$('nm').oninput=e=>{name=e.target.value.trim();after()};
+$('nm').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+const saveFile=async(b,nm)=>{const f=(nm.replace(/[\\/:*?"<>|]/g,'').trim()||'픽셀그림')+'.png';
+  if(dl==='link'){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+  else await dl.save({filename:f,data:b})};
+$('dl').onclick=()=>big().toBlob(async b=>{try{await saveFile(b,name);$('dlg').close();toast('그림을 저장했어요.')}catch{$('msg').textContent='저장하지 못했어요. 그림을 오른쪽 클릭하거나 길게 눌러서 저장해 주세요.'}},'image/png');
+
+/* 시작 */
+const start=h=>{const s=old(h?.d?h:store.get('pixel-brush-now',null)),sz=v=>Number.isInteger(v)&&v>=4&&v<=128;
+  const ok=s&&sz(s.w)&&sz(s.h)&&Array.isArray(s.d)&&s.d.length===s.w*s.h;
+  if(ok){({tool,brush,size,color,mx,my,grid,guide,name}={...state(),...s});if(!SP[guide])guide='';$('info').textContent=TIP}
+  load(ok?s:sample());drawGal();$('undo').disabled=!und.length;$('redo').disabled=!red.length;ro.observe(cv);vo.observe(vp);
+  drawCls();const c=(par.get('c')||ss.get('code')).toUpperCase(),w=ss.get('who');
+  if(c&&w)link(c,w).catch(()=>{cls={code:c,title:'수업 '+c};who=w;drawCls();drawGal()});else if(par.get('c')&&location.hash!=='#teacher')openJoin();
+  route()};
+W=H=32;px=[];
+window.claude?.hot?.snapshot?.(state);
+addEventListener('pagehide',persist);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
