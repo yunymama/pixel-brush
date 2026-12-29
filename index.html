@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>픽셀 브러쉬</title>
-<meta name="claude:search" content="학생용 픽셀 아트 그림판. 네모, 스프레이, 체크, 무지개, 하트 도장 등 12가지 브러쉬로 칸을 칠하고 도화지는 가로·세로 4~128칸으로 정하고 대칭, 채우기, 도형, 밑그림 따라 그리기, 사진 픽셀 변환, 마우스 휠 확대를 쓴 뒤 PNG로 저장한다. 수업 코드로 연결하면 보관한 그림이 선생님 화면에도 모인다. 노란 바탕에 도트 글꼴과 도트 아이콘을 쓴 화면. 도트 그림판, 픽셀 아트 에디터, pixel art editor.">
+<meta name="claude:search" content="학생용 픽셀 아트 그림판. 네모, 스프레이, 체크, 무지개, 하트 도장 등 12가지 브러쉬로 칸을 칠하고 도화지는 가로·세로 4~128칸으로 정하고 대칭, 채우기, 도형, 밑그림 따라 그리기, 사진 픽셀 변환, 마우스 휠 확대, 직접 만든 색 저장을 쓴 뒤 PNG로 저장한다. 수업 코드로 연결하면 보관한 그림이 선생님 화면에도 모인다. 노란 바탕에 도트 글꼴과 도트 아이콘을 쓴 화면. 도트 그림판, 픽셀 아트 에디터, pixel art editor.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
@@ -52,6 +52,9 @@ main{display:grid;gap:22px;grid-template-columns:132px minmax(0,1fr) 288px;align
 .pal button{min-height:40px;padding:0;box-shadow:none;position:relative}
 .pal button[aria-pressed=true]::after{content:"";width:14px;height:14px;background:#fff;box-shadow:0 0 0 3px #1f1a33}
 .pick{display:flex;gap:14px;align-items:center;margin-top:14px;font-size:15px}
+.pick label{display:flex;gap:12px;align-items:center;flex:1;cursor:pointer}.pick button,.myh button{padding:6px 9px;font-size:14px;flex:none}
+.myh{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin:14px 0 8px}.myh h2{margin:0}.myh button[hidden],#mine[hidden]{display:none}
+#ce{font-size:14px}#mine.x button::after{content:"×";width:24px;height:24px;font:20px/22px Galmuri11,sans-serif;background:#fff;color:#1f1a33;box-shadow:0 0 0 2px #1f1a33}
 .pick input{width:64px;height:44px;padding:0;border:3px solid var(--line);background:none;cursor:pointer;flex:none}
 .br{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
 .br button{flex-direction:column;gap:4px;padding:7px 0;font-size:13px;min-height:62px}
@@ -102,7 +105,10 @@ main{display:grid;gap:22px;grid-template-columns:132px minmax(0,1fr) 288px;align
   <div class="side">
     <section class="card"><h2>색깔</h2>
       <div class="pal" id="pal"></div>
-      <label class="pick" for="col"><input type="color" id="col" value="#ff6b6b">다른 색 만들기</label>
+      <div class="pick"><label for="col"><input type="color" id="col" value="#ff6b6b">다른 색 만들기</label><button id="cs">색 저장</button></div>
+      <div class="myh"><h2>내 색깔</h2><button id="cx" aria-pressed="false" hidden>지우기</button></div>
+      <p id="ce">색을 만들고 ‘색 저장’을 누르면 여기에 모여요.</p>
+      <div class="pal" id="mine" hidden></div>
     </section>
     <section class="card"><h2>브러쉬</h2>
       <div class="br" id="br"></div>
@@ -403,6 +409,15 @@ const setColor=c=>{color=c;if(tool==='era')tool='pen';marks();draw();after()};
 const setSize=s=>{size=Math.max(1,Math.min(8,s));marks();draw();after()};
 const click=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)f(b.dataset)});
 click('tools',d=>setTool(d.t));click('br',d=>{brush=d.b;setTool('pen')});click('pal',d=>setColor(d.c));
+/* 내 색깔: 이 브라우저에 저장 */
+let mine=store.get('pixel-brush-colors',[]),rub=false;mine=Array.isArray(mine)?mine.filter(c=>/^#[0-9a-f]{6}$/.test(c)).slice(0,24):[];
+const drawMine=()=>{if(!mine.length)rub=false;const m=$('mine');m.innerHTML=mine.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="내 색깔 ${c}${rub?' 지우기':''}" title="${c}"></button>`).join('');
+  m.hidden=$('cx').hidden=!mine.length;$('ce').hidden=!!mine.length;m.classList.toggle('x',rub);$('cx').setAttribute('aria-pressed',rub);$('cx').textContent=rub?'다 지웠어요':'지우기';marks()};
+const setMine=(m,t,f)=>{mine=m;const ok=store.set('pixel-brush-colors',mine);drawMine();toast(ok?t:t+' 이 브라우저에서는 창을 닫으면 사라져요.',f)};
+$('cs').onclick=()=>{if(mine.includes(color)||PAL.includes(color))return toast('이미 있는 색이에요.');
+  if(mine.length>=24)return toast('내 색깔은 24개까지예요. 하나를 지우고 저장해 주세요.');setMine([...mine,color],'내 색깔에 저장했어요.')};
+$('cx').onclick=()=>{rub=!rub;drawMine()};
+click('mine',d=>{if(!rub)return setColor(d.c);const old=mine;setMine(mine.filter(c=>c!==d.c),'색을 지웠어요.',()=>{mine=old;store.set('pixel-brush-colors',mine);drawMine()})});
 $('col').addEventListener('input',e=>setColor(e.target.value));$('sz').addEventListener('input',e=>setSize(+e.target.value));
 $('zi').onclick=()=>zoomTo(zoom*1.25);$('zo').onclick=()=>zoomTo(zoom/1.25);$('zf').onclick=fitView;
 $('undo').onclick=undo;$('redo').onclick=redo;
@@ -587,7 +602,7 @@ const start=h=>{const s=old(h?.d?h:store.get('pixel-brush-now',null)),sz=v=>Numb
   const ok=s&&sz(s.w)&&sz(s.h)&&Array.isArray(s.d)&&s.d.length===s.w*s.h;
   if(ok){({tool,brush,size,color,mx,my,grid,guide,name}={...state(),...s});if(!SP[guide])guide='';$('info').textContent=TIP}
   load(ok?s:sample());drawGal();$('undo').disabled=!und.length;$('redo').disabled=!red.length;ro.observe(cv);vo.observe(vp);
-  drawCls();const c=(par.get('c')||ss.get('code')).toUpperCase(),w=ss.get('who');
+  drawMine();drawCls();const c=(par.get('c')||ss.get('code')).toUpperCase(),w=ss.get('who');
   if(c&&w)link(c,w).catch(()=>{cls={code:c,title:'수업 '+c};who=w;drawCls();drawGal()});else if(par.get('c')&&location.hash!=='#teacher')openJoin();
   route()};
 W=H=32;px=[];
